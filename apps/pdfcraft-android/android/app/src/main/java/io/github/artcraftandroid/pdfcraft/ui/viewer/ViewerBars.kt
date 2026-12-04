@@ -100,9 +100,9 @@ fun ViewerTopBar(
 ) {
     val c = pdfColors
     Row(
-        Modifier.fillMaxWidth().height(TopBarHeight).background(c.surface).drawBehind {
+        Modifier.fillMaxWidth().height(TopBarHeight).background(c.surfaceContainerLow).drawBehind {
             val line = 1.dp.toPx()
-            drawRect(c.divider, Offset(0f, size.height - line), androidx.compose.ui.geometry.Size(size.width, line))
+            drawRect(c.outlineVariant, Offset(0f, size.height - line), androidx.compose.ui.geometry.Size(size.width, line))
         }.padding(bottom = 1.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -165,7 +165,7 @@ fun UndoMenuButton(canUndo: Boolean, canRedo: Boolean, onUndo: () -> Unit, onRed
                 drawPath(p, tint)
             })
         }
-        androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = c.menu) {
+        androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = c.surfaceContainer) {
             androidx.compose.material3.DropdownMenuItem(
                 text = { Text(undoLabel?.let { stringResource(R.string.viewer_undo_named, it) } ?: stringResource(R.string.common_undo), color = c.text) }, enabled = canUndo,
                 leadingIcon = { Icon(LucideIcons.Undo2, null, tint = c.icon) }, onClick = { open = false; onUndo() },
@@ -183,7 +183,7 @@ fun UndoMenuButton(canUndo: Boolean, canRedo: Boolean, onUndo: () -> Unit, onRed
 private fun ReadAloudSwitch(on: Boolean, onToggle: () -> Unit) {
     val c = pdfColors
     val knob by androidx.compose.animation.core.animateDpAsState(if (on) 22.dp else 2.dp, label = "knob")
-    val track by androidx.compose.animation.animateColorAsState(if (on) c.switchOn else c.switchOff, label = "track")
+    val track by androidx.compose.animation.animateColorAsState(if (on) c.accent else c.outlineVariant, label = "track")
     val readAloud = stringResource(R.string.common_tool_read_aloud)
     Box(
         Modifier.size(width = 56.dp, height = 40.dp).clickable(role = Role.Switch, onClick = onToggle).semantics { contentDescription = readAloud },
@@ -191,10 +191,10 @@ private fun ReadAloudSwitch(on: Boolean, onToggle: () -> Unit) {
     ) {
         Box(Modifier.size(width = 56.dp, height = 28.dp).background(track, androidx.compose.foundation.shape.RoundedCornerShape(14.dp))) {
             Box(
-                Modifier.offset(x = knob, y = 2.dp).size(width = 32.dp, height = 24.dp).background(Color.White, androidx.compose.foundation.shape.RoundedCornerShape(12.dp)),
+                Modifier.offset(x = knob, y = 2.dp).size(width = 32.dp, height = 24.dp).background(c.surface, androidx.compose.foundation.shape.RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(if (on) LucideIcons.Volume2 else LucideIcons.VolumeOff, null, tint = Color(0xFF222222), modifier = Modifier.size(16.dp))
+                Icon(if (on) LucideIcons.Volume2 else LucideIcons.VolumeOff, null, tint = if (on) Color.White else c.textSecondary, modifier = Modifier.size(16.dp))
             }
         }
     }
@@ -223,9 +223,9 @@ fun SearchBar(
     val findLabel = stringResource(R.string.viewer_find_in_document)
     LaunchedEffect(Unit) { focus.requestFocus() }
     Row(
-        Modifier.fillMaxWidth().height(TopBarHeight).background(c.surface).drawBehind {
+        Modifier.fillMaxWidth().height(TopBarHeight).background(c.surfaceContainerLow).drawBehind {
             val line = 1.dp.toPx()
-            drawRect(c.divider, Offset(0f, size.height - line), androidx.compose.ui.geometry.Size(size.width, line))
+            drawRect(c.outlineVariant, Offset(0f, size.height - line), androidx.compose.ui.geometry.Size(size.width, line))
         }.padding(bottom = 1.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -280,13 +280,13 @@ private fun QuickItem(icon: ImageVector, label: String, onClick: () -> Unit, sub
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            Modifier.size(44.dp).offset(y = 2.5.dp).background(if (selected) c.divider else Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(4.dp)),
+            Modifier.size(44.dp).offset(y = 2.5.dp).background(if (selected) c.toolAccent.copy(alpha = 0.12f) else Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(appShapes.small.toFloat().dp)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, null, tint = c.icon, modifier = Modifier.size(24.dp))
+            Icon(icon, null, tint = if (selected) c.toolAccent else c.icon, modifier = Modifier.size(24.dp))
             if (subTools) {
                 // the small corner triangle: this tool has a row of sub-tools
-                val tint = c.cornerMark
+                val tint = if (selected) c.toolAccent else c.textTertiary
                 Box(Modifier.size(6.dp).offset(x = 16.dp, y = 13.dp).drawBehind {
                     val p = Path().apply { moveTo(size.width, 0f); lineTo(size.width, size.height); lineTo(0f, size.height); close() }
                     drawPath(p, tint)
@@ -378,7 +378,7 @@ fun QuickToolbar(
 @Composable
 private fun QuickChipView(chip: QuickChip) {
     val c = pdfColors
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(appShapes.small.toFloat().dp)
     Row(
         Modifier.heightIn(min = 37.dp).clip(shape).background(if (c.dark) Color(0xFF080808) else Color(0xFFEDEDED))
             .clickable(role = Role.Button, onClick = chip.onClick).padding(start = 7.dp, end = 10.dp),
@@ -394,7 +394,7 @@ private fun QuickChipView(chip: QuickChip) {
 /** The 1 dp line the reference draws along the top of its bottom bars, just above them. */
 @Composable
 fun Modifier.barTopLine(): Modifier {
-    val color = pdfColors.divider
+    val color = pdfColors.outlineVariant
     return drawBehind {
         val line = 1.dp.toPx()
         drawRect(color, Offset(0f, -line), androidx.compose.ui.geometry.Size(size.width, line))
@@ -410,7 +410,7 @@ fun Modifier.barTopLine(): Modifier {
 @Composable
 fun SubToolbar(content: @Composable () -> Unit) {
     val scroll = androidx.compose.foundation.rememberScrollState()
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(BottomBarHeight).barTopLine().background(pdfColors.surface)) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(BottomBarHeight).barTopLine().background(pdfColors.surfaceContainerLow)) {
         Row(
             Modifier.fillMaxHeight().horizontalScroll(scroll).widthIn(min = maxWidth),
             horizontalArrangement = Arrangement.Center,
@@ -487,7 +487,7 @@ private fun SubButton(icon: ImageVector, description: String, selected: Boolean,
         Modifier.width(width).height(54.dp).slideToWhenChosen(selected && !shaded).clickable(enabled = enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        if (shaded && selected) Box(Modifier.requiredSize(40.dp).background(c.pressed, androidx.compose.foundation.shape.RoundedCornerShape(5.dp)))
+        if (shaded && selected) Box(Modifier.requiredSize(40.dp).background(c.surfaceContainerHigh, androidx.compose.foundation.shape.RoundedCornerShape(5.dp)))
         Icon(icon, null, tint = if (enabled) tint else tint.copy(alpha = 0.38f), modifier = Modifier.size(24.dp))
     }
 }
@@ -507,7 +507,7 @@ fun ColorDot(color: androidx.compose.ui.graphics.Color, selected: Boolean, onCli
         Modifier.width(36.dp).height(54.dp).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = colourLabel },
         contentAlignment = Alignment.Center,
     ) {
-        if (selected) Box(Modifier.requiredSize(40.dp).background(c.pressed, androidx.compose.foundation.shape.RoundedCornerShape(5.dp)))
+        if (selected) Box(Modifier.requiredSize(40.dp).background(c.surfaceContainerHigh, androidx.compose.foundation.shape.RoundedCornerShape(5.dp)))
         Box(Modifier.size(20.dp).background(color, androidx.compose.foundation.shape.CircleShape))
     }
 }

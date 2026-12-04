@@ -57,7 +57,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -102,7 +101,6 @@ data class FileRow(
 @Composable
 fun HomeRoot(vm: AppViewModel, onBrowse: () -> Unit) {
     val c = pdfColors
-    // Home and its tabs sit on the reference's home background: white, or black in dark mode
     Column(Modifier.fillMaxSize().background(c.home)) {
         Box(Modifier.weight(1f)) {
             when (vm.homeTab) {
@@ -116,33 +114,40 @@ fun HomeRoot(vm: AppViewModel, onBrowse: () -> Unit) {
     }
 }
 
-/** The bottom bar: Home, Files, Tools, Search; the chosen one in the accent colour. */
+/** The bottom bar: Home, Files, Tools, Search; Material 3 Expressive style with rounded container. */
 @Composable
 private fun BottomNav(selected: HomeTab, onSelect: (HomeTab) -> Unit) {
     val c = pdfColors
-    Column(Modifier.fillMaxWidth().background(c.home).drawBehind { drawLine(c.divider, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }) {
-        Row(Modifier.fillMaxWidth().height(61.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-            for (t in HomeTab.entries) {
-                val icon = when (t) {
-                    HomeTab.Home -> LucideIcons.House
-                    HomeTab.Files -> LucideIcons.Folder
-                    HomeTab.Tools -> LucideIcons.LayoutGrid
-                    HomeTab.Search -> LucideIcons.Search
-                }
-                val tint = if (t == selected) c.toolAccent else c.icon
-                val label = stringResource(t.label)
-                Column(
-                    Modifier.weight(1f).height(61.dp).clickable(role = Role.Tab) { onSelect(t) }.semantics { contentDescription = label },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Icon(icon, null, tint = tint, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.height(5.dp))
-                    Text(label, color = tint, fontSize = 11.sp)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .background(c.surfaceContainerHigh)
+            .drawBehind { drawLine(c.outlineVariant, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) },
+    ) {
+        Column {
+            Row(Modifier.fillMaxWidth().height(64.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                for (t in HomeTab.entries) {
+                    val icon = when (t) {
+                        HomeTab.Home -> LucideIcons.House
+                        HomeTab.Files -> LucideIcons.Folder
+                        HomeTab.Tools -> LucideIcons.LayoutGrid
+                        HomeTab.Search -> LucideIcons.Search
+                    }
+                    val tint = if (t == selected) c.toolAccent else c.icon
+                    val label = stringResource(t.label)
+                    Column(
+                        Modifier.weight(1f).height(64.dp).clickable(role = Role.Tab) { onSelect(t) }.semantics { contentDescription = label },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(icon, null, tint = tint, modifier = Modifier.size(24.dp))
+                        Spacer(Modifier.height(4.dp))
+                        Text(label, color = tint, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                    }
                 }
             }
+            Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
         }
-        Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
     }
 }
 
@@ -171,32 +176,32 @@ private fun HomeTabScreen(vm: AppViewModel, onBrowse: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().safeTopPadding()) {
             if (vm.selectedFiles.isNotEmpty()) SelectionBar(vm, recent = tab == 0, onDelete = { confirmDeleteSelected = true }) else
-            Row(Modifier.fillMaxWidth().height(56.dp).padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Image(painterResource(R.drawable.ic_launcher_tile), null, modifier = Modifier.size(28.dp).clip(RoundedCornerShape(6.dp)))
-                Spacer(Modifier.width(10.dp))
-                Text(stringResource(R.string.app_name), color = c.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 20.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Image(painterResource(R.drawable.ic_launcher_tile), null, modifier = Modifier.size(32.dp).clip(RoundedCornerShape(appShapes.small.toFloat().dp)))
+                Spacer(Modifier.width(12.dp))
+                Text(stringResource(R.string.app_name), color = c.text, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 Box(
-                    Modifier.size(40.dp).clip(CircleShape).background(c.surfaceRaised).clickable { vm.settingsOpen = true }.semantics { contentDescription = settingsLabel },
+                    Modifier.size(44.dp).clip(CircleShape).background(c.surfaceContainer).clickable { vm.settingsOpen = true }.semantics { contentDescription = settingsLabel },
                     contentAlignment = Alignment.Center,
-                ) { Icon(LucideIcons.UserRound, null, tint = c.icon, modifier = Modifier.size(22.dp)) }
+                ) { Icon(LucideIcons.UserRound, null, tint = c.icon, modifier = Modifier.size(24.dp)) }
             }
             LazyColumn(Modifier.weight(1f)) {
                 item {
-                    Text(stringResource(if (vm.recentList.isEmpty()) R.string.home_welcome else R.string.home_welcome_back), color = c.text, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 16.dp))
-                    Text(stringResource(R.string.home_start_with_tool), color = c.text, fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 16.dp, bottom = 8.dp))
+                    Text(stringResource(if (vm.recentList.isEmpty()) R.string.home_welcome else R.string.home_welcome_back), color = c.text, fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 12.dp))
+                    Text(stringResource(R.string.home_start_with_tool), color = c.text, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 20.dp, bottom = 12.dp))
                     ToolsCarousel(vm, onBrowse)
-                    Spacer(Modifier.height(16.dp))
-                    Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.height(20.dp))
+                    Row(Modifier.fillMaxWidth().padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         listOf(R.string.home_list_recent, R.string.home_list_starred, R.string.home_list_on_device).forEachIndexed { i, label ->
-                            Column(Modifier.clickable(role = Role.Tab) { tab = i }.padding(horizontal = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(stringResource(label), color = if (tab == i) c.text else c.textSecondary, fontSize = 15.sp, fontWeight = if (tab == i) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.padding(vertical = 10.dp))
-                                Box(Modifier.width(48.dp).height(2.dp).background(if (tab == i) c.text else Color.Transparent))
+                            Column(Modifier.clickable(role = Role.Tab) { tab = i }.padding(horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(stringResource(label), color = if (tab == i) c.text else c.textSecondary, fontSize = 15.sp, fontWeight = if (tab == i) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.padding(vertical = 12.dp))
+                                Box(Modifier.width(48.dp).height(3.dp).background(if (tab == i) c.toolAccent else Color.Transparent).clip(RoundedCornerShape(appShapes.full.toFloat().dp)))
                             }
                         }
                         Spacer(Modifier.weight(1f))
                         Box {
                             BarIcon(LucideIcons.EllipsisVertical, stringResource(R.string.common_more_options), { menu = true })
-                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = c.surface) {
+                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = c.surfaceContainer) {
                                 DropdownMenuItem(text = { Text(stringResource(if (vm.gridView) R.string.home_list_view else R.string.home_grid_view)) }, onClick = { menu = false; vm.gridView = !vm.gridView })
                                 if (tab == 0 && vm.recentList.isNotEmpty()) DropdownMenuItem(text = { Text(stringResource(R.string.home_clear_recent)) }, onClick = { menu = false; confirmClear = true })
                                 if (tab == 1) {
@@ -224,7 +229,7 @@ private fun HomeTabScreen(vm: AppViewModel, onBrowse: () -> Unit) {
                     }
                 } else if (vm.gridView) {
                     items(rows.chunked(2)) { pair ->
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             pair.forEach { r -> FileGridCell(vm, r, Modifier.weight(1f), recent = tab == 0) }
                             if (pair.size == 1) Spacer(Modifier.weight(1f))
                         }
@@ -234,19 +239,19 @@ private fun HomeTabScreen(vm: AppViewModel, onBrowse: () -> Unit) {
                 }
                 if (tab == 2 && vm.localRows().size > 10) {
                     item {
-                        Text(stringResource(R.string.home_other_files), color = c.accent, fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth().clickable { vm.homeTab = HomeTab.Files; vm.filesShowLocal = true }.padding(16.dp))
+                        Text(stringResource(R.string.home_other_files), color = c.toolAccent, fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth().clickable { vm.homeTab = HomeTab.Files; vm.filesShowLocal = true }.padding(20.dp))
                     }
                 }
-                item { Spacer(Modifier.height(88.dp)) }
+                item { Spacer(Modifier.height(100.dp)) }
             }
         }
         FloatingActionButton(
             onClick = { fabMenu = true },
-            containerColor = c.button,
-            contentColor = Color.White,
-            shape = CircleShape,
+            containerColor = c.surfaceContainerHigh,
+            contentColor = c.onPrimaryContainer,
+            shape = RoundedCornerShape(appShapes.large.toFloat().dp),
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).semantics { contentDescription = toolsLabel },
-        ) { Icon(LucideIcons.Plus, null, modifier = Modifier.size(26.dp)) }
+        ) { Icon(LucideIcons.Plus, null, modifier = Modifier.size(26.dp), tint = c.toolAccent) }
     }
     if (fabMenu) {
         PdfSheet(onDismiss = { fabMenu = false }, dim = true) {
@@ -290,10 +295,16 @@ private fun ToolsCarousel(vm: AppViewModel, onBrowse: () -> Unit) {
 @Composable
 private fun CarouselTile(icon: ImageVector, label: String, hue: Color, onClick: () -> Unit) {
     val c = pdfColors
-    // 64 dp tiles 16 dp apart, the tool's hue faint behind its icon, an 11 sp name under it
-    Column(Modifier.width(64.dp).clickable(role = Role.Button, onClick = onClick).padding(vertical = 8.dp).semantics { contentDescription = label }, horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(64.dp).clip(RoundedCornerShape(5.dp)).background(tint(hue, c.dark)), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = hue, modifier = Modifier.size(32.dp))
+    Column(Modifier.width(72.dp).clickable(role = Role.Button, onClick = onClick).padding(vertical = 10.dp).semantics { contentDescription = label }, horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier
+                .size(72.dp)
+                .clip(RoundedCornerShape(appShapes.medium.toFloat().dp))
+                .background(tint(hue, c.dark))
+                .shadow(elevation = 2.dp, shape = RoundedCornerShape(appShapes.medium.toFloat().dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, null, tint = hue, modifier = Modifier.size(36.dp))
         }
         Spacer(Modifier.height(8.dp))
         io.github.artcraftandroid.pdfcraft.ui.WordWrapLabel(label, c.text, size = 11.sp, lineHeight = 14.sp)
@@ -307,17 +318,17 @@ fun tint(hue: Color, dark: Boolean): Color =
 @Composable
 fun EmptyState(icon: ImageVector, title: String, body: String, action: String? = null, onAction: (() -> Unit)? = null) {
     val c = pdfColors
-    Column(Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(72.dp).clip(CircleShape).background(c.surfaceRaised), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = c.textSecondary, modifier = Modifier.size(34.dp))
+    Column(Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(80.dp).clip(CircleShape).background(c.surfaceContainer), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = c.textSecondary, modifier = Modifier.size(38.dp))
         }
-        Spacer(Modifier.height(16.dp))
-        Text(title, color = c.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(6.dp))
-        Text(body, color = c.textSecondary, fontSize = 14.sp, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(20.dp))
+        Text(title, color = c.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(8.dp))
+        Text(body, color = c.textSecondary, fontSize = 15.sp, textAlign = TextAlign.Center)
         if (action != null && onAction != null) {
-            Spacer(Modifier.height(16.dp))
-            Text(action, color = c.accent, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onAction).padding(8.dp))
+            Spacer(Modifier.height(20.dp))
+            Text(action, color = c.toolAccent, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onAction).padding(12.dp))
         }
     }
 }
@@ -343,7 +354,14 @@ fun FileThumb(vm: AppViewModel, path: String?, width: Int, height: Int) {
         if (path != null) img = withContext(Dispatchers.IO) { vm.thumbnails.of(path)?.asImageBitmap() }
     }
     val c = pdfColors
-    Box(Modifier.size(width.dp, height.dp).clip(RoundedCornerShape(4.dp)).background(if (img != null) Color.White else c.surfaceRaised).border(1.dp, c.divider, RoundedCornerShape(4.dp)), contentAlignment = Alignment.Center) {
+    Box(
+        Modifier
+            .size(width.dp, height.dp)
+            .clip(RoundedCornerShape(appShapes.small.toFloat().dp))
+            .background(if (img != null) Color.White else c.surfaceContainer)
+            .border(1.dp, c.outlineVariant, RoundedCornerShape(appShapes.small.toFloat().dp)),
+        contentAlignment = Alignment.Center,
+    ) {
         val i = img
         if (i != null) Image(i, null, modifier = Modifier.size(width.dp, height.dp), contentScale = ContentScale.Crop) else PdfBadge((width * 0.55f).toInt())
     }
@@ -355,16 +373,15 @@ fun FileListRow(vm: AppViewModel, r: FileRow, recent: Boolean = false) {
     val c = pdfColors
     val selecting = vm.selectedFiles.isNotEmpty()
     val ticked = r.key in vm.selectedFiles
-    // a long press ticks the file (several can then be shared, combined or deleted together)
     Row(
         Modifier.fillMaxWidth()
             .background(if (ticked) c.toolAccent.copy(alpha = 0.12f) else Color.Transparent)
             .combinedClickable(onClick = { if (selecting) vm.toggleSelected(r) else r.open() }, onLongClick = { vm.toggleSelected(r) })
-            .padding(start = 12.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
+            .padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.width(48.dp), contentAlignment = Alignment.Center) { FileThumb(vm, r.thumbPath, 36, 42) }
-        Spacer(Modifier.width(12.dp))
+        Box(Modifier.width(56.dp), contentAlignment = Alignment.Center) { FileThumb(vm, r.thumbPath, 40, 50) }
+        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(r.name.removeSuffix(".pdf").removeSuffix(".PDF"), color = c.text, fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
@@ -373,9 +390,8 @@ fun FileListRow(vm: AppViewModel, r: FileRow, recent: Boolean = false) {
                     Icon(LucideIcons.Star, stringResource(R.string.home_starred_description), tint = Color(0xFFF5B800), modifier = Modifier.size(14.dp))
                 }
             }
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // where it is, then type, date and size: "PDF  •  Yesterday  •  2.3 MB"
                 Icon(LucideIcons.Smartphone, stringResource(R.string.home_stored_on, r.location), tint = c.textTertiary, modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(listOfNotNull("PDF", whenLabel(r.date), r.size.takeIf { it > 0 }?.let { formatSize(it) }).joinToString("  •  "), color = c.textTertiary, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
@@ -384,7 +400,7 @@ fun FileListRow(vm: AppViewModel, r: FileRow, recent: Boolean = false) {
         if (selecting) {
             Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { SelectBox(ticked) }
         } else {
-            BarIcon(LucideIcons.EllipsisVertical, stringResource(R.string.home_more_options_for, r.name), { vm.fileSheet = r to recent })
+            BarIcon(LucideIcons.EllipsisVertical, stringResource(R.string.home_more_options_for, r.name), { vm.fileSheet = r to recent }, size = 48.dp)
         }
     }
 }
@@ -394,10 +410,10 @@ fun FileListRow(vm: AppViewModel, r: FileRow, recent: Boolean = false) {
 private fun SelectBox(ticked: Boolean) {
     val c = pdfColors
     Box(
-        Modifier.size(22.dp).clip(CircleShape).background(if (ticked) c.toolAccent else Color.Transparent)
+        Modifier.size(24.dp).clip(CircleShape).background(if (ticked) c.toolAccent else Color.Transparent)
             .border(2.dp, if (ticked) c.toolAccent else c.textSecondary, CircleShape),
         contentAlignment = Alignment.Center,
-    ) { if (ticked) Icon(LucideIcons.Check, null, tint = Color.White, modifier = Modifier.size(14.dp)) }
+    ) { if (ticked) Icon(LucideIcons.Check, null, tint = Color.White, modifier = Modifier.size(16.dp)) }
 }
 
 /** Home's bar while files are ticked: how many, Share, Combine, and the rest in a menu. */
@@ -406,14 +422,14 @@ private fun SelectionBar(vm: AppViewModel, recent: Boolean, onDelete: () -> Unit
     val c = pdfColors
     val rows = vm.selectedFiles.values.toList()
     var menu by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         BarIcon(LucideIcons.X, stringResource(R.string.home_clear_selection), { vm.selectedFiles.clear() })
-        Text(pluralStringResource(R.plurals.home_files_selected, rows.size, rows.size), color = c.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).padding(start = 8.dp))
+        Text(pluralStringResource(R.plurals.home_files_selected, rows.size, rows.size), color = c.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).padding(start = 12.dp))
         BarIcon(LucideIcons.Share2, stringResource(R.string.common_share), { vm.shareFiles(rows); vm.selectedFiles.clear() })
         if (rows.size >= 2) BarIcon(LucideIcons.Combine, stringResource(R.string.common_tool_combine), { vm.combineSelected(rows); vm.selectedFiles.clear() })
         Box {
             BarIcon(LucideIcons.EllipsisVertical, stringResource(R.string.common_more_options), { menu = true })
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = c.surface) {
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = c.surfaceContainer) {
                 if (recent) DropdownMenuItem(text = { Text(stringResource(R.string.home_remove_from_recent)) }, onClick = { menu = false; vm.removeRecents(rows); vm.selectedFiles.clear() })
                 DropdownMenuItem(text = { Text(stringResource(R.string.common_delete), color = c.red) }, onClick = { menu = false; onDelete() })
             }
@@ -424,14 +440,14 @@ private fun SelectionBar(vm: AppViewModel, recent: Boolean, onDelete: () -> Unit
 @Composable
 private fun FileGridCell(vm: AppViewModel, r: FileRow, modifier: Modifier, recent: Boolean) {
     val c = pdfColors
-    Column(modifier.clickable(onClick = r.open).padding(vertical = 8.dp)) {
-        Box(Modifier.fillMaxWidth().heightIn(min = 160.dp), contentAlignment = Alignment.Center) { FileThumb(vm, r.thumbPath, 120, 156) }
+    Column(modifier.clickable(onClick = r.open).padding(vertical = 10.dp)) {
+        Box(Modifier.fillMaxWidth().heightIn(min = 170.dp), contentAlignment = Alignment.Center) { FileThumb(vm, r.thumbPath, 130, 168) }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(start = 4.dp)) {
-                Text(r.name.removeSuffix(".pdf"), color = c.text, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                Text(r.name.removeSuffix(".pdf"), color = c.text, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(whenLabel(r.date), color = c.textSecondary, fontSize = 12.sp)
             }
-            BarIcon(LucideIcons.EllipsisVertical, stringResource(R.string.home_more_options_for, r.name), { vm.fileSheet = r to recent }, size = 40.dp)
+            BarIcon(LucideIcons.EllipsisVertical, stringResource(R.string.home_more_options_for, r.name), { vm.fileSheet = r to recent }, size = 44.dp)
         }
     }
 }
@@ -450,10 +466,10 @@ fun FileSheet(vm: AppViewModel, r: FileRow, recent: Boolean, onDismiss: () -> Un
         f()
     }
     PdfSheet(onDismiss = onDismiss, maxHeightFraction = 0.85f) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            FileThumb(vm, r.thumbPath, 32, 42)
-            Spacer(Modifier.width(14.dp))
-            Text(r.name.removeSuffix(".pdf"), color = c.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            FileThumb(vm, r.thumbPath, 36, 46)
+            Spacer(Modifier.width(16.dp))
+            Text(r.name.removeSuffix(".pdf"), color = c.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         SheetDivider()
         Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -472,7 +488,7 @@ fun FileSheet(vm: AppViewModel, r: FileRow, recent: Boolean, onDismiss: () -> Un
             SheetRow(LucideIcons.FileDown, stringResource(R.string.common_save_copy), { act { vm.saveFileCopy(r) } })
             if (recent) SheetRow(LucideIcons.X, stringResource(R.string.home_remove_from_recent), { act { vm.removeRecent(r.key) } })
             SheetRow(LucideIcons.Trash2, stringResource(R.string.common_delete), { deleting = true }, tint = c.red)
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(12.dp))
         }
     }
     if (renaming) {
@@ -489,4 +505,3 @@ fun FileSheet(vm: AppViewModel, r: FileRow, recent: Boolean, onDismiss: () -> Un
         ) { Text(stringResource(R.string.home_delete_file_body, r.name), color = c.text, fontSize = 14.sp) }
     }
 }
-

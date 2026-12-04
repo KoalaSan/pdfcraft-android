@@ -953,6 +953,24 @@ class AppViewModel(app: Application, private val saved: SavedStateHandle) : Andr
         appPrefs.edit().putString("theme", t.name).apply()
     }
 
+    /** User's accent colour (Preferences ▸ Accent). */
+    var accentColour by mutableStateOf(runCatching { AccentColour.valueOf(appPrefs.getString("accentColour", "Blue") ?: "Blue") }.getOrDefault(AccentColour.Blue))
+        private set
+
+    fun setAccentColour(c: AccentColour) {
+        accentColour = c
+        appPrefs.edit().putString("accentColour", c.name).apply()
+    }
+
+    /** Dynamic colour (Material You) toggle (Preferences ▸ Dynamic colour). */
+    var dynamicColor by mutableStateOf(appPrefs.getBoolean("dynamicColor", true))
+        private set
+
+    fun updateDynamicColor(on: Boolean) {
+        dynamicColor = on
+        appPrefs.edit().putBoolean("dynamicColor", on).apply()
+    }
+
     /**
      * Extra Features ▸ the status bar in documents: shown with the viewer's bars, and the page uses the
      * whole screen when they hide (off: the reference's black band where the camera is).

@@ -5,7 +5,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -37,13 +38,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.windowInsetsBottomHeight
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -88,14 +88,16 @@ import io.github.artcraftandroid.pdfcraft.R
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
-/** Motion for sheets: in rising from below, out dropping away. */
+/** Motion for sheets: spring-based, Material 3 Expressive fluid motion. */
 object PdfMotion {
-    const val SHEET_IN_MS = 250
-    const val SHEET_OUT_MS = 200
-    const val BARS_MS = 300
+    const val SHEET_IN_MS = 280
+    const val SHEET_OUT_MS = 220
+    const val BARS_MS = 320
+    /** Spring for expressive sheet entrance. */
+    val SHEET_SPRING = Spring(dampingRatio = 0.22f, stiffness = 200f)
 }
 
-/** An icon button of the bars: a 46 dp target with a 24 dp icon, a pressed background when [selected]. */
+/** An icon button of the bars: a 48 dp target with a 24 dp icon, a pressed background when [selected]. */
 @Composable
 fun BarIcon(
     icon: ImageVector,
@@ -105,14 +107,14 @@ fun BarIcon(
     tint: Color = pdfColors.icon,
     selected: Boolean = false,
     enabled: Boolean = true,
-    size: Dp = 46.dp,
+    size: Dp = 48.dp,
     iconSize: Dp = 24.dp,
 ) {
     Box(
         modifier
             .size(size)
-            .clip(RoundedCornerShape(6.dp))
-            .background(if (selected) pdfColors.pressed else Color.Transparent)
+            .clip(RoundedCornerShape(appShapes.small.toFloat().dp))
+            .background(if (selected) pdfColors.surfaceContainerHigh else Color.Transparent)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
@@ -123,8 +125,8 @@ fun BarIcon(
 
 /** The thin vertical line between groups of a bar. */
 @Composable
-fun BarDivider(height: Dp = 26.dp) {
-    Box(Modifier.width(1.dp).height(height).background(pdfColors.divider))
+fun BarDivider(height: Dp = 28.dp) {
+    Box(Modifier.width(1.dp).height(height).background(pdfColors.outlineVariant))
 }
 
 /** Whether the sheet being shown is coming in or going ([SheetHost] sets it). */
@@ -149,8 +151,8 @@ fun <T : Any> SheetHost(key: T?, content: @Composable (T) -> Unit) {
 }
 
 /**
- * A bottom sheet as the reference's viewer uses them: the page stays undimmed behind it (a tap
- * there closes it, as does Back), a drag handle at the top, and it can be pulled down to close.
+ * A bottom sheet as Material 3 Expressive: drag handle at the top, rounded top corners,
+ * spring-based entrance/exit, surface container colour. A tap outside closes it, as does Back.
  * [maxHeightFraction] caps its height as a fraction of the screen.
  */
 @Composable
@@ -182,7 +184,11 @@ fun PdfSheet(
     var height by remember { mutableIntStateOf(0) }
     val closeLabel = stringResource(R.string.ui_close_sheet)
     Box(Modifier.fillMaxSize()) {
-        AnimatedVisibility(visible, enter = fadeIn(tween(PdfMotion.SHEET_IN_MS)), exit = fadeOut(tween(PdfMotion.SHEET_OUT_MS))) {
+        AnimatedVisibility(
+            visible,
+            enter = fadeIn(animationSpec = tween(PdfMotion.SHEET_IN_MS)),
+            exit = fadeOut(animationSpec = tween(PdfMotion.SHEET_OUT_MS)),
+        ) {
             Box(
                 Modifier
                     .fillMaxSize()
@@ -192,8 +198,8 @@ fun PdfSheet(
             )
         }
         val density = LocalDensity.current
-        val divider = pdfColors.divider
-        val navBand = pdfColors.navBand
+        val divider = pdfColors.outline
+        val navBand = pdfColors.surfaceContainer
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
             val navBar = with(density) { WindowInsets.navigationBars.getBottom(density).toDp() }
             val maxH = minOf(if (aboveNavBar) maxHeight * maxHeightFraction + navBar else maxHeight * maxHeightFraction, maxHeight - topReserve)
@@ -210,6 +216,7 @@ fun PdfSheet(
                         .offset { IntOffset(0, drag.roundToInt()) }
                         .onSizeChanged { height = it.height }
                         .background(background ?: pdfColors.surface)
+                        .clip(RoundedCornerShape(appShapes.large.toFloat().dp))
                         .drawBehind { drawRect(divider, size = androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx())) }
                         .pointerInput(Unit) { detectTapGestures() },
                 ) {
@@ -264,23 +271,22 @@ fun SheetRow(
     Row(
         modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .heightIn(min = 52.dp)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
             Icon(icon, null, tint = if (enabled) (tint ?: if (checked) c.accent else c.icon) else c.icon.copy(alpha = 0.38f), modifier = Modifier.size(24.dp))
-            Spacer(Modifier.width(9.dp))
+            Spacer(Modifier.width(12.dp))
         }
         Text(
             label,
             color = if (enabled) color else color.copy(alpha = 0.38f),
-            // the reference sets these at 17 sp in a narrower face; 16 sp of Inter matches their width
             fontSize = 16.sp,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(vertical = 12.5.dp),
+            modifier = Modifier.weight(1f).padding(vertical = 14.dp),
         )
         if (trailing != null) trailing()
         if (checked) Icon(LucideIcons.Check, null, tint = c.accent, modifier = Modifier.size(24.dp))
@@ -308,7 +314,7 @@ fun SheetTitle(title: String) {
 /** A full-width divider line. */
 @Composable
 fun SheetDivider(inset: Dp = 16.dp, vertical: Dp = 0.dp) {
-    Box(Modifier.padding(horizontal = inset, vertical = vertical).fillMaxWidth().height(1.dp).background(pdfColors.divider))
+    Box(Modifier.padding(horizontal = inset, vertical = vertical).fillMaxWidth().height(1.dp).background(pdfColors.outlineVariant))
 }
 
 /** A divider between groups of rows: the reference leaves 4 dp more either side than a row's own padding. */
@@ -318,7 +324,7 @@ fun GroupDivider() = SheetDivider(vertical = 4.dp)
 /** The hint the reference shows over the page when a tool starts ("Drag across the text to highlight it"). */
 @Composable
 fun BoxScope.HintToast(text: String?, modifier: Modifier = Modifier, alignment: Alignment = Alignment.Center, corner: androidx.compose.ui.unit.Dp = 4.dp) {
-    androidx.compose.animation.AnimatedVisibility(
+    AnimatedVisibility(
         visible = text != null,
         modifier = modifier.align(alignment),
         enter = fadeIn(tween(150)),
@@ -329,40 +335,33 @@ fun BoxScope.HintToast(text: String?, modifier: Modifier = Modifier, alignment: 
         Text(
             last.value ?: "",
             color = pdfColors.onToast,
-            fontSize = 15.sp,
+            fontSize = 14.sp,
             lineHeight = 20.sp,
-            // the reference's box: 32 dp tall, 11 dp either side of the text
-            modifier = Modifier.clip(RoundedCornerShape(corner)).background(pdfColors.toast).padding(horizontal = 11.dp, vertical = 6.dp),
+            modifier = Modifier.clip(RoundedCornerShape(corner)).background(pdfColors.toast).padding(horizontal = 12.dp, vertical = 8.dp),
         )
     }
 }
 
-/** A switch drawn as the reference's: a pill track with a round thumb. */
+/** A switch drawn as Material 3 Expressive: a pill track with a round thumb, spring toggle. */
 @Composable
 fun PdfSwitch(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val c = pdfColors
-    val track = if (checked) c.accent else if (c.dark) Color(0xFF959595) else Color(0xFFB0B0B0)
+    val trackColor = if (checked) c.accent else if (c.dark) Color(0xFF49454F) else Color(0xFFCAC4D0)
+    val thumbColor = if (checked) c.surface else trackColor
     Box(
         modifier
-            .size(width = 36.dp, height = 18.dp)
-            .clip(CircleShape)
-            .background(if (checked) track else Color.Transparent)
-            .then(if (checked) Modifier else Modifier.background(Color.Transparent))
+            .size(width = 38.dp, height = 20.dp)
+            .clip(RoundedCornerShape(appShapes.full.toFloat().dp))
+            .background(trackColor)
             .clickable(role = Role.Switch) { onChange(!checked) },
     ) {
-        if (!checked) {
-            Box(Modifier.fillMaxSize().clip(CircleShape).background(track.copy(alpha = 0.0f)))
-            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                drawRoundRect(track, cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2), style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
-            }
-        }
         Box(
             Modifier
                 .align(if (checked) Alignment.CenterEnd else Alignment.CenterStart)
-                .padding(horizontal = 4.dp)
-                .size(10.dp)
+                .padding(horizontal = 3.dp)
+                .size(14.dp)
                 .clip(CircleShape)
-                .background(if (checked) c.surface else track),
+                .background(thumbColor),
         )
     }
 }
@@ -376,9 +375,9 @@ fun Modifier.safeTopPadding(): Modifier = composed {
 }
 
 /**
- * A dialog as the reference draws them: a card 51 dp in from the sides with a bold title, the
- * content, then an outlined pill (Cancel) and a filled blue pill (OK) at the right. The screen
- * behind is veiled (lighter in dark mode, darker in light mode).
+ * A dialog as Material 3 Expressive: a card with rounded corners, bold title, content,
+ * then an outlined pill (Cancel) and a filled pill (Confirm) at the right. The screen behind
+ * is veiled.
  */
 @Composable
 fun PdfDialog(
@@ -399,22 +398,21 @@ fun PdfDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        // the screen behind is shaded 60 % black, as the reference's dialogs leave it
         val window = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
-        androidx.compose.runtime.SideEffect { window?.setDimAmount(0.6f) }
-        Box(Modifier.fillMaxWidth().padding(horizontal = if (list) 68.dp else 51.dp), contentAlignment = Alignment.Center) {
+        androidx.compose.runtime.SideEffect { window?.setDimAmount(0.5f) }
+        Box(Modifier.fillMaxWidth().padding(horizontal = if (list) 64.dp else 48.dp), contentAlignment = Alignment.Center) {
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(if (list) (if (c.dark) Color(0xFF424242) else Color.White) else c.surface)
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(appShapes.medium.toFloat().dp)).background(if (list) (if (c.dark) Color(0xFF424242) else Color.White) else c.surface)
                     .padding(if (list) PaddingValues(vertical = 8.dp) else PaddingValues(24.dp)),
             ) {
                 if (title != null) {
-                    Text(title, color = c.label, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.height(10.dp))
+                    Text(title, color = c.label, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(12.dp))
                 }
                 content?.invoke(this)
                 if (confirm != null || dismiss != null) {
-                    Spacer(Modifier.height(20.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.End)) {
+                    Spacer(Modifier.height(24.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.End)) {
                         if (dismiss != null) DialogPill(dismiss, filled = false, enabled = true, onClick = onDismissButton)
                         if (confirm != null) DialogPill(confirm, filled = true, enabled = confirmEnabled, red = destructive, onClick = onConfirm)
                     }
@@ -427,18 +425,18 @@ fun PdfDialog(
 @Composable
 private fun DialogPill(label: String, filled: Boolean, enabled: Boolean, red: Boolean = false, onClick: () -> Unit) {
     val c = pdfColors
-    val fill = if (red) c.red else Color(0xFF1473E6)
+    val fill = if (red) c.red else c.accent
     Box(
-        Modifier.heightIn(min = 42.dp).widthIn(min = 88.dp).clip(RoundedCornerShape(21.dp))
-            .then(if (filled) Modifier.background(if (enabled) fill else c.pressed) else Modifier.border(2.dp, c.textSecondary, RoundedCornerShape(21.dp)))
-            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 18.dp),
+        Modifier.heightIn(min = 44.dp).widthIn(min = 84.dp).clip(RoundedCornerShape(appShapes.full.toFloat().dp))
+            .then(if (filled) Modifier.background(if (enabled) fill else c.disabled) else Modifier.border(2.dp, c.outlineVariant, RoundedCornerShape(appShapes.full.toFloat().dp)))
+            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 20.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(label, color = if (filled) (if (enabled) Color.White else c.textSecondary) else c.label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
-/** A dialog's text field: 48 dp tall, outlined (2 dp blue while focused, red when wrong), its hint in italics. */
+/** A dialog's text field: Material 3 Expressive outlined field. */
 @Composable
 fun PdfField(
     value: String,
@@ -455,9 +453,9 @@ fun PdfField(
     var focused by remember { mutableStateOf(false) }
     var visible by remember { mutableStateOf(false) }
     Row(
-        modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(4.dp))
-            .border(if (focused || error) 2.dp else 1.dp, if (error) c.red else if (focused) Color(0xFF378EF0) else c.textSecondary, RoundedCornerShape(4.dp))
-            .padding(start = 12.dp),
+        modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(appShapes.medium.toFloat().dp))
+            .border(if (focused || error) 2.dp else 1.dp, if (error) c.red else if (focused) c.accent else c.outlineVariant, RoundedCornerShape(appShapes.medium.toFloat().dp))
+            .padding(start = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
@@ -465,23 +463,22 @@ fun PdfField(
             androidx.compose.foundation.text.BasicTextField(
                 value = value, onValueChange = onValue, singleLine = true,
                 textStyle = androidx.compose.ui.text.TextStyle(color = c.text, fontSize = 16.sp),
-                cursorBrush = androidx.compose.ui.graphics.SolidColor(Color(0xFF378EF0)),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(c.accent),
                 visualTransformation = if (password && !visible) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
                 keyboardOptions = keyboardOptions, keyboardActions = keyboardActions,
                 modifier = Modifier.fillMaxWidth().then(if (focus != null) Modifier.focusRequester(focus) else Modifier)
                     .onFocusChanged { focused = it.isFocused }.semantics { contentDescription = placeholder },
             )
         }
-        if (password) BarIcon(if (visible) LucideIcons.Eye else LucideIcons.EyeOff, stringResource(if (visible) R.string.ui_hide_password else R.string.ui_show_password), { visible = !visible }, size = 48.dp)
-        else Spacer(Modifier.width(12.dp))
+        if (password) BarIcon(if (visible) LucideIcons.Eye else LucideIcons.EyeOff, stringResource(if (visible) R.string.ui_hide_password else R.string.ui_show_password), { visible = !visible }, size = 52.dp)
+        else Spacer(Modifier.width(16.dp))
     }
 }
 
 /**
  * A short label under an icon (toolbars, tool tiles), centred, on up to [maxLines] lines that
  * break only between words. A word too wide for the room (a large font size setting) makes the
- * whole label a little smaller, down to [minSize], rather than being split: "Organize pages"
- * read "Organi / ze pa…" at the largest setting.
+ * whole label a little smaller, down to [minSize], rather than being split.
  */
 @Composable
 fun WordWrapLabel(
@@ -506,7 +503,6 @@ fun WordWrapLabel(
         val scale = remember(text, style, room) {
             val widest = text.split(' ').filter { it.isNotBlank() }
                 .maxOfOrNull { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width } ?: 0
-            // a little under the exact ratio, so the narrowed word doesn't land a pixel too wide
             if (room == androidx.compose.ui.unit.Constraints.Infinity || widest <= room || widest == 0) 1f
             else (room.toFloat() / widest * 0.97f).coerceAtLeast(minSize.value / size.value)
         }

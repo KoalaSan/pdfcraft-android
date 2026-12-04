@@ -244,6 +244,53 @@
     <string name="home_scan_folder_downloads">Downloads</string>
     <string name="home_scan_folder_reset">Save scans in Downloads</string>
 
+    <!-- Material 3 Expressive Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System default</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_accent">Accent colour</string>
+    <string name="settings_accent_blue">Blue</string>
+    <string name="settings_accent_purple">Purple</string>
+    <string name="settings_accent_teal">Teal</string>
+    <string name="settings_accent_orange">Orange</string>
+    <string name="settings_accent_pink">Pink</string>
+    <string name="settings_accent_green">Green</string>
+    <string name="settings_accent_slate">Slate</string>
+    <string name="settings_dynamic_colour">Dynamic colour (Material You)</string>
+    <string name="settings_dynamic_colour_desc">Use your wallpaper\'s colours for the app theme</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_info">Language is set in Android Settings ▸ Apps ▸ PdfCraft ▸ Language. Restart the app to apply changes.</string>
+    <string name="settings_section_extra">Extra Features</string>
+    <string name="settings_clear_recents">Clear recent files</string>
+    <string name="settings_clear_recents_title">Clear recent files?</string>
+    <string name="settings_clear_recents_body">The list of recent files is cleared. The files themselves stay where they are.</string>
+    <string name="settings_clear_starred">Clear starred files</string>
+    <string name="settings_clear_starred_title">Clear starred files?</string>
+    <string name="settings_clear_starred_body">All starred files are unstarred. The files themselves stay where they are.</string>
+    <string name="settings_clear_recent_tools">Clear recent tools</string>
+    <string name="settings_clear_recent_tools_title">Clear recent tools?</string>
+    <string name="settings_clear_recent_tools_body">The list of recently used tools is cleared.</string>
+    <string name="settings_reset_view_settings">Reset view settings</string>
+    <string name="settings_reset_view_settings_title">Reset view settings?</string>
+    <string name="settings_reset_view_settings_body">View settings (page mode, night mode, reading mode) are reset to defaults.</string>
+    <string name="settings_reset_tool_settings">Reset tool settings</string>
+    <string name="settings_reset_tool_settings_title">Reset tool settings?</string>
+    <string name="settings_reset_tool_settings_body">All tool-specific settings are reset to defaults.</string>
+    <string name="settings_clear_cache">Clear cache</string>
+    <string name="settings_clear_cache_title">Clear cache?</string>
+    <string name="settings_clear_cache_body">Thumbnail cache and temporary files are removed. Your documents are not affected.</string>
+    <string name="settings_about">About</string>
+    <string name="settings_source_code">Source code</string>
+    <string name="settings_source_code_info">Opens the PdfCraft for Android repository on GitHub.</string>
+    <string name="settings_engine">PdfCraft engine</string>
+    <string name="settings_engine_info">Opens the PdfCraft engine repository on GitHub.</string>
+    <string name="settings_licences">Open-source licences</string>
+    <string name="settings_sign_out">Sign out</string>
+    <string name="settings_sign_out_title">Sign out?</string>
+    <string name="settings_sign_out_body">You will be signed out of any cloud services.</string>
+
     <!-- Settings: About PdfCraft -->
     <string name="home_section_about">About</string>
     <!-- %1$s is the app's version, %2$s the engine's version -->

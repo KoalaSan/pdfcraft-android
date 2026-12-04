@@ -72,7 +72,15 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) openFromIntent(intent)
         collectRequests()
         setContent {
-            PdfcraftTheme(eInk = vm.eInkMode) {
+            PdfcraftTheme(
+                darkMode = when (vm.theme) {
+                    io.github.artcraftandroid.pdfcraft.ui.ThemeChoice.Light -> false
+                    io.github.artcraftandroid.pdfcraft.ui.ThemeChoice.Dark -> true
+                    else -> null
+                },
+                accent = vm.accentColour,
+                dynamicColor = vm.dynamicColor,
+            ) {
                 AppRoot(
                     vm,
                     onBrowse = { launchSafely { pickPdf.launch(arrayOf("application/pdf")) } },

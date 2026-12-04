@@ -1,8 +1,30 @@
-*~
-/target
-/target-*/
-/dist
+# Gradle
+.gradle/
+build/
+apps/pdfcraft-android/android/app/build/
+apps/pdfcraft-android/android/.gradle/
+*.iml
+
+# Rust
+target/
+Cargo.lock
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
 .DS_Store
-.claude/
-# the phone parity tracker stays on this computer, out of the repo
-/docs/parity-mobile.md
+Thumbs.db
+
+# Local properties (contains SDK path)
+apps/pdfcraft-android/android/local.properties
+
+# APKs (generated)
+*.apk
+
+# Keystores
+*.keystore
+*.jks
